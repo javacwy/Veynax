@@ -11,7 +11,9 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "inspection")
+@Table(name = "inspection", indexes = {
+        @Index(name = "idx_inspection_part", columnList = "part_id")
+})
 public class Inspection extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,8 +28,9 @@ public class Inspection extends BaseEntity {
     @Column(name = "vin", length = 20)
     private String vin;
 
-    @Column(name = "part_code", length = 40)
-    private String partCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "part_id", foreignKey = @ForeignKey(name = "fk_inspection_part"))
+    private Part part;
 
     @Column(name = "wo_number", length = 30)
     private String woNumber;

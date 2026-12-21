@@ -9,4 +9,5 @@ import java.util.List;
 @Repository
 public interface MrpRunRepository extends JpaRepository<MrpRun, Long> {
     List<MrpRun> findByRunNumberOrderByNetShortageDesc(String runNumber);
+    boolean existsByPart_Id(Long partId);
 }

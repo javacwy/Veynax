@@ -4,8 +4,12 @@ import com.abc.SpringBootSecqurityEx.dtos.RoleUpdateRequest;
 import com.abc.SpringBootSecqurityEx.dtos.UserDTO;
 import com.abc.SpringBootSecqurityEx.entity.User;
 import com.abc.SpringBootSecqurityEx.enums.ERole;
+import com.abc.SpringBootSecqurityEx.enums.NotificationReferenceType;
+import com.abc.SpringBootSecqurityEx.enums.NotificationType;
+import com.abc.SpringBootSecqurityEx.events.NotificationEvent;
 import com.abc.SpringBootSecqurityEx.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -22,6 +26,9 @@ public class AdminController {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     // List the fixed roles supported by the application.
     @GetMapping("/roles")
@@ -44,6 +51,15 @@ public class AdminController {
         roles.addAll(roleUpdateRequest.getRoles());
         user.setRoles(roles);
         User updatedUser = userRepository.save(user);
+
+        eventPublisher.publishEvent(NotificationEvent.forUser(
+                updatedUser.getUserName(), NotificationType.ADMINISTRATION,
+                "Your access roles changed",
+                "Your roles are now: " + roles.stream().map(Enum::name)
+                        .sorted().toList(),
+                NotificationReferenceType.USER, null,
+                "ROLES:" + updatedUser.getUserName() + ":"
+                        + roles.stream().map(Enum::name).sorted().toList()));
 
         return ResponseEntity.ok(toDto(updatedUser));
     }

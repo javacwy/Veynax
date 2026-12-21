@@ -1,8 +1,9 @@
 package com.abc.SpringBootSecqurityEx.service;
 
-
 import com.abc.SpringBootSecqurityEx.dtos.EngineeringDtos;
 import com.abc.SpringBootSecqurityEx.entity.BomRow;
+import com.abc.SpringBootSecqurityEx.entity.Part;
+import com.abc.SpringBootSecqurityEx.entity.VehicleModel;
 import com.abc.SpringBootSecqurityEx.repository.BomRowRepository;
 import com.abc.SpringBootSecqurityEx.repository.PartRepository;
 import com.abc.SpringBootSecqurityEx.repository.VehicleModelRepository;
@@ -11,9 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.List;
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 @Service
@@ -29,9 +31,8 @@ public class BomService {
     }
 
     @Transactional(readOnly = true)
-    public List<EngineeringDtos.BomRowResponse> findByParent(String parentPartCode) {
-        return repository.findByParentPartCodeOrderByLevelAscComponentPartCodeAsc(parentPartCode)
-                .stream().map(this::toResponse).toList();
+    public List<EngineeringDtos.BomRowResponse> findByParent(String parentCode) {
+        return rowsForParent(parentCode).stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
@@ -39,23 +40,27 @@ public class BomService {
 
     @Transactional
     public EngineeringDtos.BomRowResponse create(EngineeringDtos.BomRowRequest req) {
-        validate(req, null);
-        BomRow row = BomRow.builder()
-                .parentPartCode(req.parentPartCode().trim()).componentPartCode(req.componentPartCode().trim())
-                .quantity(req.quantity()).scrapFactor(req.scrapFactor() != null ? req.scrapFactor() : BigDecimal.ZERO)
-                .optional(req.optional() != null ? req.optional() : false)
+        Parent parent = resolveParent(req.parentPartCode());
+        Part component = resolvePart(req.componentPartCode());
+        validate(req, parent.code(), component.getPartCode(), null);
+        BomRow row = BomRow.builder().parentPart(parent.part()).parentVehicleModel(parent.model())
+                .componentPart(component).quantity(req.quantity())
+                .scrapFactor(req.scrapFactor() != null ? req.scrapFactor() : BigDecimal.ZERO)
+                .optional(req.optional() != null && req.optional())
                 .level(req.level() != null ? req.level() : 1)
-                .effectiveFrom(req.effectiveFrom()).effectiveTo(req.effectiveTo()).remark(req.remark())
-                .build();
+                .effectiveFrom(req.effectiveFrom()).effectiveTo(req.effectiveTo()).remark(req.remark()).build();
         return toResponse(repository.save(row));
     }
 
     @Transactional
     public EngineeringDtos.BomRowResponse update(Long id, EngineeringDtos.BomRowRequest req) {
         BomRow row = getOrThrow(id);
-        validate(req, id);
-        row.setParentPartCode(req.parentPartCode().trim());
-        row.setComponentPartCode(req.componentPartCode().trim());
+        Parent parent = resolveParent(req.parentPartCode());
+        Part component = resolvePart(req.componentPartCode());
+        validate(req, parent.code(), component.getPartCode(), id);
+        row.setParentPart(parent.part());
+        row.setParentVehicleModel(parent.model());
+        row.setComponentPart(component);
         row.setQuantity(req.quantity());
         if (req.scrapFactor() != null) row.setScrapFactor(req.scrapFactor());
         if (req.optional() != null) row.setOptional(req.optional());
@@ -76,21 +81,16 @@ public class BomService {
         return repository.findById(id).orElseThrow(() -> new EntityNotFoundException("BOM row not found: " + id));
     }
 
-    private void validate(EngineeringDtos.BomRowRequest req, Long excludedId) {
-        String parent = req.parentPartCode().trim();
-        String component = req.componentPartCode().trim();
+    private void validate(EngineeringDtos.BomRowRequest req, String parent, String component, Long excludedId) {
         if (req.effectiveFrom() != null && req.effectiveTo() != null
                 && req.effectiveTo().isBefore(req.effectiveFrom())) {
             throw new IllegalArgumentException("BOM effectiveTo must be on or after effectiveFrom");
         }
-        if (!parts.existsByPartCode(parent) && !models.existsByModelCode(parent)) {
-            throw new EntityNotFoundException("BOM parent part or vehicle model not found: " + parent);
+        if (parent.equalsIgnoreCase(component)) {
+            throw new IllegalStateException("Circular BOM not allowed: parent cannot equal component.");
         }
-        if (!parts.existsByPartCode(component)) throw new EntityNotFoundException("Component part not found: " + component);
-        if (parent.equalsIgnoreCase(component)) throw new IllegalStateException("Circular BOM not allowed: parent cannot equal component.");
-
-        for (BomRow existing : repository.findByParentPartCode(parent)) {
-            if (!existing.getComponentPartCode().equalsIgnoreCase(component)
+        for (BomRow existing : rowsForParent(parent)) {
+            if (!existing.getComponentPart().getPartCode().equalsIgnoreCase(component)
                     || (excludedId != null && excludedId.equals(existing.getId()))) continue;
             if (rangesOverlap(req.effectiveFrom(), req.effectiveTo(), existing.getEffectiveFrom(), existing.getEffectiveTo())) {
                 throw new IllegalStateException("BOM component already has an overlapping effectivity range: " + parent + " / " + component);
@@ -99,6 +99,28 @@ public class BomService {
         if (wouldCreateCycle(parent, component, excludedId, new HashSet<>())) {
             throw new IllegalStateException("Circular BOM not allowed: adding " + parent + " / " + component + " creates a cycle.");
         }
+    }
+
+    private List<BomRow> rowsForParent(String code) {
+        Part part = parts.findByPartCodeIgnoreCase(code.trim()).orElse(null);
+        if (part != null) return repository.findByParentPartId(part.getId());
+        VehicleModel model = models.findByModelCodeIgnoreCase(code.trim())
+                .orElseThrow(() -> new EntityNotFoundException("BOM parent Part or vehicle model not found: " + code));
+        return repository.findByParentModelCode(model.getModelCode());
+    }
+
+    private Parent resolveParent(String code) {
+        String normalized = code.trim();
+        Part part = parts.findByPartCodeIgnoreCase(normalized).orElse(null);
+        if (part != null) return new Parent(part, null, part.getPartCode());
+        VehicleModel model = models.findByModelCodeIgnoreCase(normalized)
+                .orElseThrow(() -> new EntityNotFoundException("BOM parent Part or vehicle model not found: " + code));
+        return new Parent(null, model, model.getModelCode());
+    }
+
+    private Part resolvePart(String code) {
+        return parts.findByPartCodeIgnoreCase(code.trim())
+                .orElseThrow(() -> new EntityNotFoundException("Component Part not found: " + code));
     }
 
     private boolean rangesOverlap(LocalDate fromA, LocalDate toA, LocalDate fromB, LocalDate toB) {
@@ -111,18 +133,24 @@ public class BomService {
 
     private boolean wouldCreateCycle(String target, String current, Long excludedId, Set<String> visited) {
         if (target.equalsIgnoreCase(current)) return true;
-        String key = current.toUpperCase(java.util.Locale.ROOT);
-        if (!visited.add(key)) return false;
-        for (BomRow row : repository.findByParentPartCode(current)) {
+        if (!visited.add(current.toUpperCase(Locale.ROOT))) return false;
+        for (BomRow row : rowsForParent(current)) {
             if (excludedId != null && excludedId.equals(row.getId())) continue;
-            if (wouldCreateCycle(target, row.getComponentPartCode(), excludedId, visited)) return true;
+            if (wouldCreateCycle(target, row.getComponentPart().getPartCode(), excludedId, visited)) return true;
         }
         return false;
     }
 
-    private EngineeringDtos.BomRowResponse toResponse(BomRow r) {
-        return new EngineeringDtos.BomRowResponse(r.getId(), r.getParentPartCode(), r.getComponentPartCode(), r.getQuantity(),
-                r.getScrapFactor(), r.isOptional(), r.getLevel(), r.getEffectiveFrom(), r.getEffectiveTo(),
-                r.getRemark(), r.getCreatedAt(), r.getUpdatedAt());
+    private EngineeringDtos.BomRowResponse toResponse(BomRow row) {
+        String parentCode = row.getParentPart() != null
+                ? row.getParentPart().getPartCode() : row.getParentVehicleModel().getModelCode();
+        return new EngineeringDtos.BomRowResponse(row.getId(), parentCode, row.getComponentPart().getPartCode(),
+                row.getQuantity(), row.getScrapFactor(), row.isOptional(), row.getLevel(),
+                row.getEffectiveFrom(), row.getEffectiveTo(), row.getRemark(), row.getCreatedAt(), row.getUpdatedAt(),
+                row.getParentPart() == null ? null : row.getParentPart().getId(),
+                row.getParentVehicleModel() == null ? null : row.getParentVehicleModel().getId(),
+                row.getComponentPart().getId());
     }
+
+    private record Parent(Part part, VehicleModel model, String code) {}
 }

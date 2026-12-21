@@ -25,9 +25,31 @@ public class PurchaseOrderController {
     public ResponseEntity<ApiResponse<Page<SupplyChainDtos.PurchaseOrderResponse>>> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "id") String sort) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sort).descending());
-        return ResponseEntity.ok(ApiResponse.ok(service.findAll(pageable), "Purchase orders retrieved"));
+            @RequestParam(defaultValue = "id") String sort,
+            @RequestParam(defaultValue = "desc") String direction,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String supplierCode,
+            @RequestParam(required = false)
+            @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate from,
+            @RequestParam(required = false)
+            @org.springframework.format.annotation.DateTimeFormat(
+                    iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE)
+            java.time.LocalDate to) {
+        String sortProperty = switch (sort) {
+            case "id", "poNumber", "orderDate", "totalAmount", "status", "createdAt", "supplierCode" -> sort;
+            default -> throw new IllegalArgumentException("Invalid PO sort field: " + sort);
+        };
+        Sort.Direction sortDirection = "asc".equalsIgnoreCase(direction)
+                ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                Sort.by(sortDirection, sortProperty));
+        return ResponseEntity.ok(ApiResponse.ok(
+                service.findAll(pageable, search, status, supplierCode, from, to),
+                "Purchase orders retrieved"));
     }
 
     @GetMapping("/{id}")

@@ -25,9 +25,17 @@ public class SupplierController {
     public ResponseEntity<ApiResponse<Page<SupplyChainDtos.SupplierResponse>>> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "code") String sort) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(sort).ascending());
-        return ResponseEntity.ok(ApiResponse.ok(service.findAll(pageable), "Suppliers retrieved"));
+            @RequestParam(defaultValue = "code") String sort,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) String category) {
+        Pageable pageable = PageRequest.of(
+                Math.max(page, 0), Math.min(Math.max(size, 1), 100),
+                Sort.by(sort).ascending());
+        return ResponseEntity.ok(ApiResponse.ok(
+                service.findAll(pageable, search, status, country, category),
+                "Suppliers retrieved"));
     }
 
     @GetMapping("/{id}")

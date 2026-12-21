@@ -11,7 +11,9 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "purchase_order_item")
+@Table(name = "purchase_order_item", indexes = {
+        @Index(name = "idx_po_item_part", columnList = "part_id")
+})
 public class PurchaseOrderItem extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -21,8 +23,9 @@ public class PurchaseOrderItem extends BaseEntity {
     @JoinColumn(name = "po_id", nullable = false)
     private PurchaseOrder purchaseOrder;
 
-    @Column(name = "part_code", length = 40)
-    private String partCode;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "part_id", nullable = false, foreignKey = @ForeignKey(name = "fk_po_item_part"))
+    private Part part;
 
     @Column(nullable = false, length = 150)
     private String description;

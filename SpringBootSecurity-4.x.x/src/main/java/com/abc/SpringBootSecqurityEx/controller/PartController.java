@@ -25,9 +25,12 @@ public class PartController {
     public ResponseEntity<ApiResponse<Page<EngineeringDtos.PartResponse>>> list(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "partCode") String sort) {
+            @RequestParam(defaultValue = "partCode") String sort,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String status) {
         Pageable pageable = PageRequest.of(page, size, Sort.by(sort).ascending());
-        return ResponseEntity.ok(ApiResponse.ok(service.findAll(pageable), "Parts retrieved"));
+        return ResponseEntity.ok(ApiResponse.ok(service.findAll(pageable, search, category, status), "Parts retrieved"));
     }
 
     @GetMapping("/{id}")

@@ -8,5 +8,6 @@ import java.util.List;
 
 @Repository
 public interface StockTransactionRepository extends JpaRepository<StockTransaction, Long> {
-    List<StockTransaction> findByPartCodeOrderByCreatedAtDesc(String partCode);
+    List<StockTransaction> findByPart_IdOrderByCreatedAtDesc(Long partId);
+    boolean existsByPart_Id(Long partId);
 }

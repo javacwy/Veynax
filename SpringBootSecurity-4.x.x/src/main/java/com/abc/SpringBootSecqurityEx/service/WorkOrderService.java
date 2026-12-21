@@ -5,6 +5,7 @@ import com.abc.SpringBootSecqurityEx.dtos.MaintenanceDtos;
 import com.abc.SpringBootSecqurityEx.dtos.ProductionDtos;
 import com.abc.SpringBootSecqurityEx.entity.BomRow;
 import com.abc.SpringBootSecqurityEx.entity.InventoryItem;
+import com.abc.SpringBootSecqurityEx.entity.Part;
 import com.abc.SpringBootSecqurityEx.entity.WorkOrder;
 import com.abc.SpringBootSecqurityEx.entity.WorkOrderOperation;
 import com.abc.SpringBootSecqurityEx.repository.BomRowRepository;
@@ -66,25 +67,33 @@ public class WorkOrderService {
     @Transactional(readOnly = true)
     public ProductionDtos.MaterialCheckResponse checkMaterials(String modelCode, int vehicleQuantity) {
         if (vehicleQuantity < 1) throw new IllegalArgumentException("Vehicle quantity must be at least one.");
-        Map<String, BigDecimal> requirements = new HashMap<>();
-        expandBom(modelCode, BigDecimal.valueOf(vehicleQuantity), new HashSet<>(), requirements, LocalDate.now());
-        List<ProductionDtos.MaterialLine> lines = requirements.entrySet().stream().sorted(Map.Entry.comparingByKey())
-                .map(entry -> {
-                    BigDecimal available = inventoryRepository.findByPartCode(entry.getKey()).stream()
+        Map<Long, MaterialRequirement> requirements = new HashMap<>();
+        expandBom(null, modelCode, BigDecimal.valueOf(vehicleQuantity), new HashSet<>(), requirements, LocalDate.now());
+        List<ProductionDtos.MaterialLine> lines = requirements.values().stream()
+                .sorted(java.util.Comparator.comparing(r -> r.part().getPartCode()))
+                .map(requirement -> {
+                    Part part = requirement.part();
+                    BigDecimal available = inventoryRepository.findByPart_Id(part.getId()).stream()
                             .filter(item -> "AVAILABLE".equals(item.getStatus()))
                             .map(item -> item.getOnHand().subtract(item.getReserved()))
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    return new ProductionDtos.MaterialLine(entry.getKey(), entry.getValue(), available,
-                            available.compareTo(entry.getValue()) >= 0);
+                    return new ProductionDtos.MaterialLine(part.getPartCode(), requirement.quantity(), available,
+                            available.compareTo(requirement.quantity()) >= 0, part.getId());
                 }).toList();
         boolean sufficient = !lines.isEmpty() && lines.stream().allMatch(ProductionDtos.MaterialLine::sufficient);
         return new ProductionDtos.MaterialCheckResponse(modelCode, vehicleQuantity, sufficient, lines);
     }
 
-    private void expandBom(String parentCode, BigDecimal multiplier, Set<String> path,
-                           Map<String, BigDecimal> requirements, LocalDate effectiveDate) {
-        if (!path.add(parentCode)) throw new IllegalStateException("Circular BOM detected at part " + parentCode);
-        List<BomRow> rows = bomRepository.findByParentPartCodeOrderByLevelAscComponentPartCodeAsc(parentCode).stream()
+    private void expandBom(Part parentPart, String rootModelCode, BigDecimal multiplier, Set<String> path,
+                           Map<Long, MaterialRequirement> requirements, LocalDate effectiveDate) {
+        String parentCode = parentPart == null ? rootModelCode : parentPart.getPartCode();
+        if (!path.add(parentCode.toUpperCase(java.util.Locale.ROOT))) {
+            throw new IllegalStateException("Circular BOM detected at part " + parentCode);
+        }
+        List<BomRow> directRows = parentPart == null
+                ? bomRepository.findByParentModelCode(rootModelCode)
+                : bomRepository.findByParentPartId(parentPart.getId());
+        List<BomRow> rows = directRows.stream()
                 .filter(row -> (row.getEffectiveFrom() == null || !row.getEffectiveFrom().isAfter(effectiveDate))
                         && (row.getEffectiveTo() == null || !row.getEffectiveTo().isBefore(effectiveDate)))
                 .toList();
@@ -92,17 +101,21 @@ public class WorkOrderService {
             if (row.isOptional()) continue;
             BigDecimal scrap = row.getScrapFactor() == null ? BigDecimal.ZERO : row.getScrapFactor();
             BigDecimal required = multiplier.multiply(row.getQuantity()).multiply(BigDecimal.ONE.add(scrap));
-            List<BomRow> children = bomRepository.findByParentPartCodeOrderByLevelAscComponentPartCodeAsc(row.getComponentPartCode()).stream()
+            Part component = row.getComponentPart();
+            List<BomRow> children = bomRepository.findByParentPartId(component.getId()).stream()
                     .filter(child -> (child.getEffectiveFrom() == null || !child.getEffectiveFrom().isAfter(effectiveDate))
                             && (child.getEffectiveTo() == null || !child.getEffectiveTo().isBefore(effectiveDate)))
                     .toList();
             if (children.isEmpty()) {
-                requirements.merge(row.getComponentPartCode(), required, BigDecimal::add);
+                requirements.merge(component.getId(), new MaterialRequirement(component, required),
+                        (left, right) -> new MaterialRequirement(left.part(), left.quantity().add(right.quantity())));
             } else {
-                expandBom(row.getComponentPartCode(), required, new HashSet<>(path), requirements, effectiveDate);
+                expandBom(component, null, required, new HashSet<>(path), requirements, effectiveDate);
             }
         }
     }
+
+    private record MaterialRequirement(Part part, BigDecimal quantity) {}
 
     @Transactional
     public ProductionDtos.WoResponse create(ProductionDtos.WoRequest req) {

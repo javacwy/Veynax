@@ -13,12 +13,22 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PartService {
     private final PartRepository repository;
+    private final PartReferenceGuard referenceGuard;
 
-    public PartService(PartRepository repository) { this.repository = repository; }
+    public PartService(PartRepository repository, PartReferenceGuard referenceGuard) {
+        this.repository = repository;
+        this.referenceGuard = referenceGuard;
+    }
 
     @Transactional(readOnly = true)
     public Page<EngineeringDtos.PartResponse> findAll(Pageable pageable) {
-        return repository.findAll(pageable).map(this::toResponse);
+        return findAll(pageable, null, null, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<EngineeringDtos.PartResponse> findAll(Pageable pageable, String search, String category, String status) {
+        return repository.search(normalizeFilter(search), normalizeFilter(category), normalizeFilter(status), pageable)
+                .map(this::toResponse);
     }
 
     @Transactional(readOnly = true)
@@ -26,11 +36,12 @@ public class PartService {
 
     @Transactional
     public EngineeringDtos.PartResponse create(EngineeringDtos.PartRequest req) {
-        if (repository.existsByPartCode(req.partCode())) {
+        String partCode = req.partCode().trim();
+        if (repository.existsByPartCodeIgnoreCase(partCode)) {
             throw new IllegalStateException("Part code already exists: " + req.partCode());
         }
         Part part = Part.builder()
-                .partCode(req.partCode()).name(req.name()).description(req.description())
+                .partCode(partCode).name(req.name().trim()).description(req.description())
                 .uom(req.uom()).category(req.category() != null ? req.category() : "PURCHASED")
                 .standardCost(req.standardCost()).revision(req.revision())
                 .status(req.status() != null ? req.status() : "DRAFT")
@@ -53,8 +64,11 @@ public class PartService {
 
     @Transactional
     public void delete(Long id) {
-        if (!repository.existsById(id)) throw new EntityNotFoundException("Part not found: " + id);
-        repository.deleteById(id);
+        Part part = getOrThrow(id);
+        if (referenceGuard.isReferenced(part)) {
+            throw new IllegalStateException("Referenced parts cannot be deleted.");
+        }
+        repository.delete(part);
     }
 
     private Part getOrThrow(Long id) {
@@ -65,5 +79,9 @@ public class PartService {
         return new EngineeringDtos.PartResponse(p.getId(), p.getPartCode(), p.getName(), p.getDescription(), p.getUom(),
                 p.getCategory(), p.getStandardCost(), p.getRevision(), p.getStatus(),
                 p.getCreatedAt(), p.getUpdatedAt());
+    }
+
+    private String normalizeFilter(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }

@@ -4,6 +4,7 @@ package com.abc.SpringBootSecqurityEx.service;
 import com.abc.SpringBootSecqurityEx.dtos.QualityDtos;
 import com.abc.SpringBootSecqurityEx.entity.Defect;
 import com.abc.SpringBootSecqurityEx.entity.Inspection;
+import com.abc.SpringBootSecqurityEx.entity.Part;
 import com.abc.SpringBootSecqurityEx.repository.DefectRepository;
 import com.abc.SpringBootSecqurityEx.repository.InspectionRepository;
 import org.springframework.data.domain.Page;
@@ -22,10 +23,13 @@ public class InspectionService {
 
     private final InspectionRepository inspectionRepository;
     private final DefectRepository defectRepository;
+    private final PartLookupService partLookup;
 
-    public InspectionService(InspectionRepository inspectionRepository, DefectRepository defectRepository) {
+    public InspectionService(InspectionRepository inspectionRepository, DefectRepository defectRepository,
+                            PartLookupService partLookup) {
         this.inspectionRepository = inspectionRepository;
         this.defectRepository = defectRepository;
+        this.partLookup = partLookup;
     }
 
     @Transactional(readOnly = true)
@@ -36,8 +40,8 @@ public class InspectionService {
     @Transactional(readOnly = true)
     public Page<QualityDtos.DefectResponse> findDefects(Pageable pageable) {
         return defectRepository.findAll(pageable).map(d -> new QualityDtos.DefectResponse(
-                d.getId(), d.getDefectNumber(), d.getInspectionId(), d.getVin(), d.getPartCode(),
-                d.getDescription(), d.getSeverity(), d.getStatus(), d.getCreatedAt()));
+                d.getId(), d.getDefectNumber(), d.getInspectionId(), d.getVin(), partCode(d.getPart()),
+                d.getDescription(), d.getSeverity(), d.getStatus(), d.getCreatedAt(), partId(d.getPart())));
     }
 
     @Transactional(readOnly = true)
@@ -50,9 +54,10 @@ public class InspectionService {
         if (inspectionRepository.existsByInspectionNumber(req.inspectionNumber())) {
             throw new IllegalStateException("Inspection number already exists: " + req.inspectionNumber());
         }
+        Part part = req.partCode() == null || req.partCode().isBlank() ? null : partLookup.requireByCode(req.partCode());
         Inspection insp = Inspection.builder()
                 .inspectionNumber(req.inspectionNumber()).type(req.type().toUpperCase())
-                .vin(req.vin()).partCode(req.partCode()).woNumber(req.woNumber())
+                .vin(req.vin()).part(part).woNumber(req.woNumber())
                 .inspectorName(req.inspectorName()).result(req.result().toUpperCase())
                 .notes(req.notes()).inspectedAt(LocalDateTime.now()).build();
         insp = inspectionRepository.save(insp);
@@ -61,7 +66,7 @@ public class InspectionService {
         if ("FAIL".equals(insp.getResult())) {
             Defect defect = Defect.builder()
                     .defectNumber("DEF-" + String.format("%05d", DEFECT_SEQ.getAndIncrement()))
-                    .inspectionId(insp.getId()).vin(insp.getVin()).partCode(insp.getPartCode())
+                    .inspectionId(insp.getId()).vin(insp.getVin()).part(insp.getPart())
                     .description("Auto-created from failed inspection " + insp.getInspectionNumber())
                     .severity("MAJOR").status("OPEN").build();
             defectRepository.save(defect);
@@ -71,7 +76,10 @@ public class InspectionService {
 
     private QualityDtos.InspectionResponse toResponse(Inspection i) {
         return new QualityDtos.InspectionResponse(i.getId(), i.getInspectionNumber(), i.getType(), i.getVin(),
-                i.getPartCode(), i.getWoNumber(), i.getInspectorName(), i.getResult(), i.getNotes(),
-                i.getInspectedAt(), i.getCreatedAt());
+                partCode(i.getPart()), i.getWoNumber(), i.getInspectorName(), i.getResult(), i.getNotes(),
+                i.getInspectedAt(), i.getCreatedAt(), partId(i.getPart()));
     }
+
+    private String partCode(Part part) { return part == null ? null : part.getPartCode(); }
+    private Long partId(Part part) { return part == null ? null : part.getId(); }
 }

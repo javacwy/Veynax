@@ -17,7 +17,7 @@ public final class EngineeringDtos {
             @Size(max = 30) String category,
             @DecimalMin(value = "0", message = "Standard cost cannot be negative") BigDecimal standardCost,
             @Size(max = 10) String revision,
-            String status) {}
+            @Pattern(regexp = "DRAFT|ACTIVE|OBSOLETE", message = "Status must be DRAFT, ACTIVE, or OBSOLETE") String status) {}
 
     public record PartResponse(
             Long id, String partCode, String name, String description, String uom,
@@ -39,7 +39,7 @@ public final class EngineeringDtos {
             Long id, String parentPartCode, String componentPartCode, BigDecimal quantity,
             BigDecimal scrapFactor, boolean optional, Integer level,
             LocalDate effectiveFrom, LocalDate effectiveTo, String remark,
-            Instant createdAt, Instant updatedAt) {}
+            Instant createdAt, Instant updatedAt, Long parentPartId, Long parentModelId, Long componentPartId) {}
 
     public record RoutingOperationRequest(
             @NotBlank(message = "Model code is required") @Size(max = 40) String modelCode,

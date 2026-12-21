@@ -9,7 +9,9 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "defect")
+@Table(name = "defect", indexes = {
+        @Index(name = "idx_defect_part", columnList = "part_id")
+})
 public class Defect extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,8 +26,9 @@ public class Defect extends BaseEntity {
     @Column(name = "vin", length = 20)
     private String vin;
 
-    @Column(name = "part_code", length = 40)
-    private String partCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "part_id", foreignKey = @ForeignKey(name = "fk_defect_part"))
+    private Part part;
 
     @Column(nullable = false, length = 150)
     private String description;

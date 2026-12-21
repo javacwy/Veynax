@@ -12,7 +12,10 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "mrp_run")
+@Table(name = "mrp_run", indexes = {
+        @Index(name = "idx_mrp_run_part", columnList = "part_id"),
+        @Index(name = "idx_mrp_run_number_shortage", columnList = "run_number, net_shortage")
+})
 public class MrpRun extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -24,8 +27,9 @@ public class MrpRun extends BaseEntity {
     @Column(name = "plan_date", nullable = false)
     private LocalDate planDate;
 
-    @Column(name = "part_code", nullable = false, length = 40)
-    private String partCode;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "part_id", nullable = false, foreignKey = @ForeignKey(name = "fk_mrp_run_part"))
+    private Part part;
 
     @Column(name = "gross_requirement", nullable = false, precision = 18, scale = 4)
     private BigDecimal grossRequirement;

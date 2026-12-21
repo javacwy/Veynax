@@ -58,7 +58,7 @@ public final class ProductionDtos {
             @Min(0) Integer rejectedQuantity) {}
 
     public record MaterialLine(String partCode, java.math.BigDecimal requiredQuantity,
-                               java.math.BigDecimal availableQuantity, boolean sufficient) {}
+                               java.math.BigDecimal availableQuantity, boolean sufficient, Long partId) {}
 
     public record MaterialCheckResponse(String modelCode, Integer vehicleQuantity,
                                         boolean sufficient, List<MaterialLine> materials) {}

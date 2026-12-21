@@ -23,7 +23,7 @@ public final class QualityDtos {
     public record InspectionResponse(
             Long id, String inspectionNumber, String type, String vin, String partCode,
             String woNumber, String inspectorName, String result, String notes,
-            LocalDateTime inspectedAt, Instant createdAt) {}
+            LocalDateTime inspectedAt, Instant createdAt, Long partId) {}
 
     public record DefectRequest(
             @NotBlank String defectNumber,
@@ -35,7 +35,7 @@ public final class QualityDtos {
 
     public record DefectResponse(
             Long id, String defectNumber, Long inspectionId, String vin, String partCode,
-            String description, String severity, String status, Instant createdAt) {}
+            String description, String severity, String status, Instant createdAt, Long partId) {}
 
     public record NcrRequest(
             @NotBlank String ncrNumber,

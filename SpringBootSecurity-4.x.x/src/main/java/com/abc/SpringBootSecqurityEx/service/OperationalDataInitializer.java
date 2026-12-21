@@ -164,7 +164,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
         if (bomRows.count() > 0) return;
         List<BomRow> rows = new ArrayList<>();
         for (int i = 1; i <= ROWS; i++) rows.add(BomRow.builder()
-                .parentPartCode(code("AUTO", 1)).componentPartCode(code("PART", i))
+                .parentVehicleModel(modelByCode(code("AUTO", 1))).componentPart(partByCode(code("PART", i)))
                 .quantity(BigDecimal.valueOf(i % 4 == 0 ? 4 : 1)).scrapFactor(new BigDecimal("0.02"))
                 .optional(false).level(1).effectiveFrom(LocalDate.now().minusDays(30))
                 .remark("Install " + (i % 4 == 0 ? 4 : 1) + " " + partName(i) + " on each vehicle.").build());
@@ -205,7 +205,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
             BigDecimal unitPrice = new BigDecimal(25 + i * 4);
             int quantity = i % 5 + 1;
             po.setTotalAmount(unitPrice.multiply(BigDecimal.valueOf(quantity)));
-            po.getItems().add(PurchaseOrderItem.builder().purchaseOrder(po).partCode(code("PART", i))
+            po.getItems().add(PurchaseOrderItem.builder().purchaseOrder(po).part(partByCode(code("PART", i)))
                     .description(partName(i)).quantity(quantity).unitPrice(unitPrice).build());
             rows.add(po);
         }
@@ -216,7 +216,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
         if (inventory.count() > 0) return;
         List<InventoryItem> rows = new ArrayList<>();
         for (int i = 1; i <= ROWS; i++) rows.add(InventoryItem.builder()
-                .partCode(code("PART", i)).warehouse("Main Warehouse").location("Rack " + ((i - 1) % 5 + 1))
+                .part(partByCode(code("PART", i))).warehouse("Main Warehouse").location("Rack " + ((i - 1) % 5 + 1))
                 .lotNumber(code("LOT", i)).onHand(BigDecimal.valueOf(40 + i * 5))
                 .reserved(BigDecimal.valueOf(i % 6)).status("AVAILABLE").build());
         inventory.saveAll(rows);
@@ -226,7 +226,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
         if (stockTransactions.count() > 0) return;
         List<StockTransaction> rows = new ArrayList<>();
         for (int i = 1; i <= ROWS; i++) rows.add(StockTransaction.builder()
-                .partCode(code("PART", i)).warehouse("Main Warehouse").txnType("RECEIPT")
+                .part(partByCode(code("PART", i))).warehouse("Main Warehouse").txnType("RECEIPT")
                 .quantity(BigDecimal.valueOf(40 + i * 5)).referenceType("PO").referenceId(code("PO", i))
                 .remark("Received " + partName(i) + " from supplier.").build());
         stockTransactions.saveAll(rows);
@@ -239,7 +239,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
             BigDecimal need = BigDecimal.valueOf(20 + i * 2);
             BigDecimal onHand = BigDecimal.valueOf(40 + i * 5);
             rows.add(MrpRun.builder().runNumber("MRP-STARTER-001").planDate(LocalDate.now())
-                    .partCode(code("PART", i)).grossRequirement(need).onHand(onHand)
+                    .part(partByCode(code("PART", i))).grossRequirement(need).onHand(onHand)
                     .scheduledReceipts(BigDecimal.ZERO).netShortage(BigDecimal.ZERO).action("NONE").build());
         }
         mrpRuns.saveAll(rows);
@@ -278,7 +278,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
         List<Inspection> rows = new ArrayList<>();
         for (int i = 1; i <= ROWS; i++) rows.add(Inspection.builder()
                 .inspectionNumber(code("CHECK", i)).type(i % 3 == 0 ? "INCOMING" : "FINAL")
-                .vin(vin(i)).partCode(code("PART", i)).woNumber(code("WO", i))
+                .vin(vin(i)).part(partByCode(code("PART", i))).woNumber(code("WO", i))
                 .inspectorName("Inspector " + i).result(i % 8 == 0 ? "FAIL" : "PASS")
                 .notes(i % 8 == 0 ? "Light needs a second check." : "Checked and ready.")
                 .inspectedAt(LocalDateTime.now().minusDays(i)).build());
@@ -291,7 +291,7 @@ public class OperationalDataInitializer implements CommandLineRunner {
             List<Defect> rows = new ArrayList<>();
             for (int i = 1; i <= ROWS; i++) rows.add(Defect.builder()
                     .defectNumber(code("ISSUE", i)).inspectionId(checkRows.get((i - 1) % checkRows.size()).getId())
-                    .vin(vin(i)).partCode(code("PART", i)).description("Check fit and finish on " + partName(i) + ".")
+                    .vin(vin(i)).part(partByCode(code("PART", i))).description("Check fit and finish on " + partName(i) + ".")
                     .severity(i % 5 == 0 ? "MAJOR" : "MINOR").status(i % 4 == 0 ? "REWORKED" : "OPEN").build());
             defects.saveAll(rows);
         }
@@ -382,12 +382,23 @@ public class OperationalDataInitializer implements CommandLineRunner {
         if (salesOrders.count() == 0) {
             List<Customer> customerRows = customers.findAll();
             List<SalesOrder> rows = new ArrayList<>();
-            for (int i = 1; i <= ROWS; i++) rows.add(SalesOrder.builder()
-                    .soNumber(code("SALE", i)).customerId(customerRows.get((i - 1) % customerRows.size()).getId())
-                    .dealerCode(code("DEALER", i)).vin(vin(i)).modelCode(code("AUTO", i))
-                    .orderDate(LocalDate.now().minusDays(i)).totalAmount(new BigDecimal(20000 + i * 900))
-                    .status(i <= 10 ? "ALLOCATED" : "CONFIRMED")
-                    .paymentStatus(i % 3 == 0 ? "PAID" : "PENDING").build());
+
+            for (int i = 1; i <= ROWS; i++) {
+                rows.add(SalesOrder.builder()
+                        .soNumber(code("SALE", i))
+                        .customerId(customerRows.get((i - 1) % customerRows.size()).getId())
+                        .dealerCode(code("DEALER", i))
+                        .vin(vin(i))
+                        .modelCode(code("AUTO", i))
+                        .orderDate(LocalDate.now().minusDays(i))
+                        .quantity(1)
+                        .totalAmount(new BigDecimal(20000 + i * 900))
+                        .currency("BDT")
+                        .status(i <= 10 ? "ALLOCATED" : "CONFIRMED")
+                        .paymentStatus(i % 3 == 0 ? "PAID" : "PENDING")
+                        .build());
+            }
+
             salesOrders.saveAll(rows);
         }
         if (yardSlots.count() > 0) return;
@@ -406,6 +417,16 @@ public class OperationalDataInitializer implements CommandLineRunner {
                 .format("PDF").parameters("{\"record\": " + i + "}")
                 .generatedBy("System").fileSizeBytes(12000L + i * 250).build());
         reports.saveAll(rows);
+    }
+
+    private Part partByCode(String partCode) {
+        return parts.findByPartCodeIgnoreCase(partCode)
+                .orElseThrow(() -> new IllegalStateException("Demo data references missing Part " + partCode));
+    }
+
+    private VehicleModel modelByCode(String modelCode) {
+        return models.findByModelCodeIgnoreCase(modelCode)
+                .orElseThrow(() -> new IllegalStateException("Demo data references missing vehicle model " + modelCode));
     }
 
     private String code(String prefix, int number) { return prefix + "-" + String.format("%03d", number); }

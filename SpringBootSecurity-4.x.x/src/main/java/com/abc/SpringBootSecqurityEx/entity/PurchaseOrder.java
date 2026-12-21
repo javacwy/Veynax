@@ -16,6 +16,8 @@ import java.util.List;
 @Entity
 @Table(name = "purchase_order", uniqueConstraints = {
         @UniqueConstraint(name = "uk_po_number", columnNames = "po_number")
+}, indexes = {
+        @Index(name = "idx_po_requisition", columnList = "purchase_requisition_id")
 })
 public class PurchaseOrder extends BaseEntity {
     @Id
@@ -51,6 +53,12 @@ public class PurchaseOrder extends BaseEntity {
 
     @Column(length = 500)
     private String notes;
+
+    /** Set when this order was generated from an approved requisition. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "purchase_requisition_id",
+            foreignKey = @ForeignKey(name = "fk_po_requisition"))
+    private PurchaseRequisition purchaseRequisition;
 
     @OneToMany(mappedBy = "purchaseOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default

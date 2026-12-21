@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -55,5 +56,20 @@ public class ReportController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentDispositionFormData("attachment", "vin-genealogy-" + vin + ".pdf");
         return ResponseEntity.ok().headers(headers).contentType(MediaType.APPLICATION_PDF).body(pdf);
+    }
+
+    @GetMapping(value = "/inventory-stock", produces = MediaType.APPLICATION_PDF_VALUE)
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN','FACTORY_ADMIN','MANAGER')")
+    public ResponseEntity<byte[]> inventoryStock(
+            @RequestParam(required = false) String warehouse,
+            @RequestParam(required = false) String status,
+            Authentication auth) throws JRException {
+        String user = auth != null ? auth.getName() : "anonymous";
+        byte[] pdf = reportService.generateInventoryStockReport(warehouse, status, user);
+        String filename = "veynax-inventory-stock-" + java.time.LocalDate.now() + ".pdf";
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename).build().toString())
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf);
     }
 }

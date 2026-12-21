@@ -3,6 +3,7 @@ package com.abc.SpringBootSecqurityEx.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -14,18 +15,29 @@ import java.time.LocalDate;
 @Builder
 @Entity
 @Table(name = "bom_row", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_bom_parent_component", columnNames = {"parent_part_code", "component_part_code", "effective_from"})
+        @UniqueConstraint(name = "uk_bom_part_parent_component", columnNames = {"parent_part_id", "component_part_id", "effective_from"}),
+        @UniqueConstraint(name = "uk_bom_model_parent_component", columnNames = {"parent_model_id", "component_part_id", "effective_from"})
+}, indexes = {
+        @Index(name = "idx_bom_component_part", columnList = "component_part_id")
 })
+@Check(constraints = "(parent_part_id is not null and parent_model_id is null) or (parent_part_id is null and parent_model_id is not null)")
 public class BomRow extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "parent_part_code", nullable = false, length = 40)
-    private String parentPartCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_part_id", foreignKey = @ForeignKey(name = "fk_bom_parent_part"))
+    private Part parentPart;
 
-    @Column(name = "component_part_code", nullable = false, length = 40)
-    private String componentPartCode;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_model_id", foreignKey = @ForeignKey(name = "fk_bom_parent_model"))
+    private VehicleModel parentVehicleModel;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "component_part_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_bom_component_part"))
+    private Part componentPart;
 
     @Column(nullable = false, precision = 18, scale = 4)
     @Builder.Default

@@ -11,14 +11,17 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 @Builder
 @Entity
-@Table(name = "stock_transaction")
+@Table(name = "stock_transaction", indexes = {
+        @Index(name = "idx_stock_txn_part_created", columnList = "part_id, created_at")
+})
 public class StockTransaction extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "part_code", nullable = false, length = 40)
-    private String partCode;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "part_id", nullable = false, foreignKey = @ForeignKey(name = "fk_stock_txn_part"))
+    private Part part;
 
     @Column(nullable = false, length = 60)
     private String warehouse;

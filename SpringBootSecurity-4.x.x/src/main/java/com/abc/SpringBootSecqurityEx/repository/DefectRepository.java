@@ -10,4 +10,5 @@ import java.util.List;
 public interface DefectRepository extends JpaRepository<Defect, Long> {
     List<Defect> findByVin(String vin);
     long countByVinAndStatusNot(String vin, String status);
+    boolean existsByPart_Id(Long partId);
 }

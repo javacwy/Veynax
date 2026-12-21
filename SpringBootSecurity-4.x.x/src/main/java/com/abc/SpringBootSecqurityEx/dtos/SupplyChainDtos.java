@@ -1,6 +1,7 @@
 package com.abc.SpringBootSecqurityEx.dtos;
 
 import jakarta.validation.constraints.*;
+import jakarta.validation.Valid;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -26,13 +27,14 @@ public final class SupplyChainDtos {
             Instant createdAt, Instant updatedAt) {}
 
     public record PoItemRequest(
-            @Size(max = 40) String partCode,
+            @NotBlank(message = "Part code is required") @Size(max = 40) String partCode,
             @NotBlank(message = "Item description is required") @Size(max = 150) String description,
             @NotNull @Min(1) Integer quantity,
             @NotNull @DecimalMin(value = "0.0001", message = "Unit price must be positive") BigDecimal unitPrice) {}
 
     public record PoItemResponse(
-            Long id, String partCode, String description, Integer quantity, BigDecimal unitPrice, BigDecimal lineTotal) {}
+            Long id, String partCode, String description, Integer quantity, BigDecimal unitPrice, BigDecimal lineTotal,
+            Long partId) {}
 
     public record PurchaseOrderRequest(
             @NotBlank(message = "PO number is required") @Size(max = 30) String poNumber,
@@ -41,16 +43,36 @@ public final class SupplyChainDtos {
             @Size(max = 3) String currency,
             @Size(max = 100) String requestedBy,
             @Size(max = 500) String notes,
-            @NotEmpty(message = "PO must have at least one item") List<PoItemRequest> items) {}
+            @NotEmpty(message = "PO must have at least one item") List<@Valid PoItemRequest> items) {}
 
     public record PurchaseOrderResponse(
             Long id, String poNumber, String supplierCode, LocalDate orderDate, String status,
             BigDecimal totalAmount, String currency, String requestedBy, String approvedBy, String notes,
-            List<PoItemResponse> items, Instant createdAt, Instant updatedAt) {}
+            List<PoItemResponse> items, Instant createdAt, Instant updatedAt,
+            String requisitionNumber) {}
 
     public record StatusTransitionRequest(@NotBlank(message = "Target status is required") String targetStatus,
                                           @Size(max = 100) String actor) {}
 
+    public record PurchaseOrderDocumentResponse(
+            Long id, Long purchaseOrderId, String poNumber, String fileName,
+            String contentType, long fileSize, int version, String generatedBy,
+            Instant generatedAt) {}
+
     public record ReceiveRequest(@NotBlank(message = "Warehouse is required") @Size(max = 60) String warehouse,
                                  @Size(max = 300) String remark) {}
+
+    public record MetricValue(String label, BigDecimal value) {}
+
+    public record ProcurementReportResponse(
+            long totalPurchaseOrders, long totalRequisitions,
+            long pendingApprovals, long approvedRequisitions,
+            long rejectedRequisitions, long activeSuppliers,
+            long receivedPurchaseOrders, long outstandingPurchaseOrders,
+            List<MetricValue> purchasingValueByCurrency,
+            List<MetricValue> monthlySpending,
+            List<MetricValue> spendingBySupplier,
+            List<MetricValue> spendingByDepartment,
+            List<MetricValue> requisitionsByStatus,
+            List<MetricValue> purchaseOrdersByStatus) {}
 }

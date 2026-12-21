@@ -1,5 +1,6 @@
 package com.abc.SpringBootSecqurityEx.secqurity;
 
+import com.abc.SpringBootSecqurityEx.dtos.ApiErrorResponse;
 import tools.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -12,8 +13,7 @@ import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
-import java.util.Date;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @Component
@@ -24,18 +24,14 @@ public class AuthEntryPointJwt implements AuthenticationEntryPoint {
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
             throws IOException, ServletException {
-        logger.error("Unauthorized error: {}", authException.getMessage());
+        logger.warn("Unauthorized request to {}", request.getServletPath());
 
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
 
-        final Map<String, Object> body = new HashMap<>();
-        body.put("status", HttpServletResponse.SC_UNAUTHORIZED);
-        body.put("timestamp", new Date());
-        body.put("error", "Unauthorized");
-        body.put("message", getCustomMessage(authException, request));
-        body.put("path", request.getServletPath());
-        body.put("method", request.getMethod());
+        String message = getCustomMessage(authException, request);
+        ApiErrorResponse body = ApiErrorResponse.of(HttpServletResponse.SC_UNAUTHORIZED,
+                "UNAUTHORIZED", "Unauthorized", message, List.of(message), request.getServletPath(), Map.of());
 
         final ObjectMapper mapper = new ObjectMapper();
         mapper.writeValue(response.getOutputStream(), body);
@@ -57,6 +53,6 @@ public class AuthEntryPointJwt implements AuthenticationEntryPoint {
             }
         }
 
-        return "Authentication failed: " + message;
+        return "Authentication failed.";
     }
 }

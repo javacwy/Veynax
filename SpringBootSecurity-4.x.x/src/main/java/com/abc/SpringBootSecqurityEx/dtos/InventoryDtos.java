@@ -13,7 +13,7 @@ public final class InventoryDtos {
     public record InventoryItemResponse(
             Long id, String partCode, String warehouse, String location, String lotNumber,
             String serialNumber, BigDecimal onHand, BigDecimal reserved, BigDecimal available,
-            String status, Instant createdAt, Instant updatedAt) {}
+            String status, Instant createdAt, Instant updatedAt, Long partId) {}
 
     public record StockAdjustRequest(
             @NotBlank String partCode,
@@ -27,7 +27,7 @@ public final class InventoryDtos {
 
     public record StockTransactionResponse(
             Long id, String partCode, String warehouse, String txnType, BigDecimal quantity,
-            String referenceType, String referenceId, String remark, Instant createdAt) {}
+            String referenceType, String referenceId, String remark, Instant createdAt, Long partId) {}
 
     public record MrpRequest(
             @NotNull LocalDate planDate,
@@ -40,5 +40,5 @@ public final class InventoryDtos {
 
     public record MrpResultResponse(
             String runNumber, LocalDate planDate, String partCode, BigDecimal grossRequirement,
-            BigDecimal onHand, BigDecimal scheduledReceipts, BigDecimal netShortage, String action) {}
+            BigDecimal onHand, BigDecimal scheduledReceipts, BigDecimal netShortage, String action, Long partId) {}
 }

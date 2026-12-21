@@ -10,4 +10,5 @@ import java.util.List;
 public interface InspectionRepository extends JpaRepository<Inspection, Long> {
     List<Inspection> findByVin(String vin);
     boolean existsByInspectionNumber(String inspectionNumber);
+    boolean existsByPart_Id(Long partId);
 }

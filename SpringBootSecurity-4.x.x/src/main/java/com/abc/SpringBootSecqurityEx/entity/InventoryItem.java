@@ -12,15 +12,16 @@ import java.math.BigDecimal;
 @Builder
 @Entity
 @Table(name = "inventory_item", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_inv_part_warehouse_lot", columnNames = {"part_code", "warehouse", "lot_number"})
+        @UniqueConstraint(name = "uk_inv_part_warehouse_lot", columnNames = {"part_id", "warehouse", "lot_number"})
 })
 public class InventoryItem extends BaseEntity {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "part_code", nullable = false, length = 40)
-    private String partCode;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "part_id", nullable = false, foreignKey = @ForeignKey(name = "fk_inventory_part"))
+    private Part part;
 
     @Column(nullable = false, length = 60)
     private String warehouse;
