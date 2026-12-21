@@ -1,9 +1,0 @@
-node_modules/
-.angular/
-dist/
-coverage/
-playwright-report/
-test-results/
-.env
-.env.*
-!.env.example
