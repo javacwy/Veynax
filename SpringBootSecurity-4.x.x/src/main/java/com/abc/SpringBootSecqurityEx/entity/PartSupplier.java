@@ -1,0 +1,4 @@
+package com.abc.SpringBootSecqurityEx.entity;
+import jakarta.persistence.*;import lombok.*;import java.math.BigDecimal;
+@Entity @Table(name="part_supplier") @Getter @Setter @NoArgsConstructor
+public class PartSupplier extends BaseEntity{@Id @GeneratedValue(strategy=GenerationType.IDENTITY)private Long id;@ManyToOne(fetch=FetchType.LAZY,optional=false)@JoinColumn(name="part_id",nullable=false)private Part part;@ManyToOne(fetch=FetchType.LAZY,optional=false)@JoinColumn(name="supplier_id",nullable=false)private Supplier supplier;@Column(name="supplier_part_number",length=100)private String supplierPartNumber;@Column(length=120)private String manufacturer;@Column(name="purchase_price",precision=18,scale=4)private BigDecimal purchasePrice;@Column(length=3)private String currency;private Integer leadTimeDays;private BigDecimal moq;@Column(nullable=false)private boolean preferred;}

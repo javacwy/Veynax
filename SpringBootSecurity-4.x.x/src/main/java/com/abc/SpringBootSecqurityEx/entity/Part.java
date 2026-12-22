@@ -2,6 +2,9 @@ package com.abc.SpringBootSecqurityEx.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import java.util.Map;
 
 import java.math.BigDecimal;
 
@@ -40,6 +43,34 @@ public class Part extends BaseEntity {
 
     @Column(length = 10)
     private String revision;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "category_id")
+    private PartCategory partCategory;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "type_id")
+    private PartType partType;
+
+    @Column(name = "legacy_code", length = 40)
+    private String legacyCode;
+
+    @Column(name = "oem_part_number", length = 100)
+    private String oemPartNumber;
+
+    @Column(length = 20)
+    private String sourcing;
+
+    @Column(name = "spec_summary", length = 1000)
+    private String specSummary;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "attributes_json", columnDefinition = "jsonb")
+    private Map<String, Object> attributesJson;
+
+    @Version
+    @Column(nullable = true)
+    private Long version;
 
     @Column(nullable = false, length = 20)
     @Builder.Default

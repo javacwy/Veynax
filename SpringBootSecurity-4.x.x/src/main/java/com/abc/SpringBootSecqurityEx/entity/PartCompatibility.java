@@ -1,0 +1,4 @@
+package com.abc.SpringBootSecqurityEx.entity;
+import jakarta.persistence.*;import lombok.*;import java.time.LocalDate;
+@Entity @Table(name="part_compatibility") @Getter @Setter @NoArgsConstructor
+public class PartCompatibility extends BaseEntity{@Id @GeneratedValue(strategy=GenerationType.IDENTITY)private Long id;@ManyToOne(fetch=FetchType.LAZY,optional=false)@JoinColumn(name="part_id",nullable=false)private Part part;@ManyToOne(fetch=FetchType.LAZY,optional=false)@JoinColumn(name="vehicle_model_id",nullable=false)private VehicleModel vehicleModel;@Column(name="model_year",length=10)private String modelYear;@Column(length=80)private String generation;@Column(length=100)private String grade;@Column(name="engine_note",length=300)private String engineNote;private LocalDate effectiveFrom;private LocalDate effectiveTo;}

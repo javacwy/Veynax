@@ -9,7 +9,7 @@
         @if(!expanded()&&hovered()===department.label){<div class="flyout"><strong>{{department.label}}</strong>@for(item of department.modules;track item.slug){<a [routerLink]="item.route" routerLinkActive="active" (click)="hovered.set(null)" [title]="item.label"><i class="pi" [class]="'pi '+item.icon"></i><span>{{item.short||item.label}}</span></a>}</div>}
       </div>}
     </nav>
-    <footer class="sidebar-foot"><span class="version">{{expanded()?'VEYNAX ERP · v0.0.0':'v0.0.0'}}</span></footer>
+    <footer class="sidebar-foot"><span class="version">{{expanded()?'VEYNAX ERP · v'+appVersion:'v'+appVersion}}</span></footer>
   </aside>
   <div class="workspace">
     <header class="topbar"><div class="crumbs">@for(crumb of breadcrumbs();track $index){@if($index){<i class="pi pi-angle-right"></i>}<span>{{crumb}}</span>}</div>

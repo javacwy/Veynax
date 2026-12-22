@@ -9,11 +9,13 @@ import { apiErrorMessage } from '../core/api-error';
 import { environment } from '../../environments/environment';
 import { AiChatSignalService } from '../shared/ai-chat-signal.service';
 import { DEPARTMENT_MENU, ModuleMenuItem, WORKSPACE_ITEM } from './menu.config';
+import packageJson from '../../../package.json';
 interface PageLink { title:string; route:string; icon:string; department:string; }
 interface NotificationItem { id:number; title:string; message:string; createdAt:string; isRead:boolean; }
 interface ApiEnvelope<T>{data:T;}
 @Component({selector:'app-shell',standalone:true,imports:[CommonModule,FormsModule,RouterLink,RouterLinkActive,RouterOutlet],templateUrl:'./app-shell.html',styleUrl:'./app-shell.scss'})
 export class AppShell implements OnInit,OnDestroy {
+ readonly appVersion=packageJson.version;
  readonly expanded=signal(true);readonly openDepartment=signal<string|null>(null);readonly hovered=signal<string|null>(null);readonly paletteOpen=signal(false);readonly search=signal('');readonly selected=signal(0);readonly userMenuOpen=signal(false);readonly notificationOpen=signal(false);readonly notifications=signal<NotificationItem[]>([]);readonly unread=signal(0);readonly notificationError=signal('');readonly currentUrl=signal('/dashboard');readonly recent=signal<string[]>([]);
  readonly departments=computed(()=>{const roles=this.roles();return DEPARTMENT_MENU.map(d=>({...d,modules:d.modules.filter(i=>i.roles.some(r=>roles.includes(r)))})).filter(d=>d.modules.length>0);});
  readonly workspaceVisible=computed(()=>WORKSPACE_ITEM.roles.some(r=>this.roles().includes(r)));

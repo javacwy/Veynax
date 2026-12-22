@@ -5,7 +5,7 @@ import { ALL_MODULES, ModuleMenuItem } from './menu.config';
 import { AuthService } from '../core/auth.service';
 
 @Component({selector:'app-coming-soon-page',standalone:true,imports:[PageHeader,RouterLink],template:`
-<main class="frame"><nav class="crumb">{{department()}} <span>/</span> {{title()}}</nav>
+<main class="frame">
 <app-page-header [title]="title()" [description]="description()"/>
 <section class="empty"><span class="icon pi pi-clock"></span><h2>Coming soon</h2><p>This workspace will appear here when the {{title()}} module is ready.</p>
 @if(features().length){<div class="planned"><h3>Planned features</h3><ul>@for(feature of features();track feature){<li>{{feature}}</li>}</ul></div>}</section>

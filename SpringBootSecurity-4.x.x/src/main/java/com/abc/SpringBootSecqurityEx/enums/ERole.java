@@ -11,5 +11,6 @@ public enum ERole {
     SALES_MANAGER,
     HR_MANAGER,
     FINANCE_MANAGER,
-    VIEWER
+    VIEWER,
+    PROCUREMENT_MANAGER
 }
