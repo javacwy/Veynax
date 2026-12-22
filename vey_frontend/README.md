@@ -57,3 +57,21 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+# Run locally
+
+1. Start the Spring Boot API from the backend project directory:
+
+   ```powershell
+   cd "D:\Project\Projact Up\SpringBootSecurity-4.x.x"
+   .\mvnw.cmd spring-boot:run
+   ```
+
+   The current backend configuration uses port `8080` and has no servlet context path.
+2. In a second terminal, start Angular:
+
+   ```powershell
+   cd "D:\Project\Projact Up\vey_frontend"
+   npm start
+   ```
+
+   Open `http://localhost:4200/login` and sign in with a real backend user. Angular's `proxy.conf.json` forwards `/api` requests to `http://localhost:8080`, so browser API calls stay relative and use the dev proxy.

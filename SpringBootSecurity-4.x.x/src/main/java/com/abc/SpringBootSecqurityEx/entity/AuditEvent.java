@@ -22,6 +22,6 @@ public class AuditEvent {
     @Column(name = "occurred_at", nullable = false) private Instant occurredAt;
     @Column(name = "request_id", length = 100) private String requestId;
     @Column(name = "ip_address", length = 64) private String ipAddress;
-    @Column(length = 500) private String summary;
+    @Column(length = 2000) private String summary;
     @Column(name = "http_status", nullable = false) private int httpStatus;
 }

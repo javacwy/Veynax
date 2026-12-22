@@ -42,6 +42,10 @@ public final class OperationalApiDtos {
     public record ApprovalDecisionRequest(
             @NotBlank @Pattern(regexp = "APPROVE|REJECT") String decision,
             @Size(max = 1000) String decisionNote) {}
+    public record DashboardApprovalDecision(@Size(max = 1000) String comment) {}
+    public record DashboardApproval(Long id, String type, String reference, String title,
+            String requesterDisplayName, Instant createdAt, long ageHours, boolean canDecide) {}
+    public record DashboardApprovals(Instant generatedAt, java.util.List<DashboardApproval> items, long pendingCount) {}
     public record ApprovalResponse(
             Long id, String type, String entityType, String entityId, String title, String detail,
             String priority, String requestedBy, Instant requestedAt, String status,

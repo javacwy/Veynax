@@ -1,0 +1,28 @@
+<main class="dashboard">
+  <app-page-header title="Factory Overview" description="VEYNAX · Automotive Manufacturing"><button type="button" (click)="refreshAll()"><i class="pi pi-refresh"></i> Refresh</button></app-page-header>
+  <section class="kpis" aria-label="Factory KPIs">
+    @if (kpis().loading) { @for (n of [1,2,3,4,5,6]; track n) { <article class="card loading"><span></span><span></span></article> } }
+    @else if (kpis().error) { <article class="card error" role="alert"><b>{{kpis().error}}</b><p>Factory KPIs are unavailable.</p><button (click)="loadKpis()">Retry</button></article> }
+    @else if (kpis().data; as k) {
+      <article class="card"><small>Produced</small><strong>{{k.values.produced}}</strong><span>Target {{k.values.target}}</span></article>
+      <article class="card"><small>Work in progress</small><strong>{{k.values.wip}}</strong><span>Units remaining on active orders</span></article>
+      <article class="card"><small>First pass yield</small><strong>{{k.values.fpyPercent}}%</strong><span>From recorded inspections</span></article>
+      <article class="card"><small>Open NCR</small><strong>{{k.values.openNcr}}</strong><span>Unresolved quality records</span></article>
+      <article class="card"><small>Ready to dispatch</small><strong>{{k.values.readyToDispatch}}</strong><span>Allocated sales orders</span></article>
+      <article class="card"><small>OEE</small><strong>—</strong><span>Not available in current source data</span></article>
+      <p class="updated" [class.stale]="stale(k.generatedAt)">{{age(k.generatedAt)}}</p>
+    }
+  </section>
+  <app-ai-insights-strip></app-ai-insights-strip>
+  <app-approvals-widget (activityChanged)="loadActivity()"></app-approvals-widget>
+  @if(activity().length){<section class="panel activity"><div class="panel-head"><h2>Recent activity</h2></div>@for(event of activity();track $index){<p><strong>{{event.actor}}</strong> · {{event.summary}} <small>{{age(event.occurredAt)}}</small></p>}</section>}
+  <section class="grid">
+    <article class="panel"><div class="panel-head"><div><h2>Production by line</h2><p>Work order actual vs target</p></div>@if(lines().data; as d){<span class="updated" [class.stale]="stale(d.generatedAt)">{{age(d.generatedAt)}}</span>}</div>
+      @if(lines().loading){<div class="skeleton"></div>}@else if(lines().error){<div class="empty"><p>{{lines().error}}</p><button (click)="loadLines()">Retry</button></div>}@else if(lines().data?.points?.length){<div echarts [options]="chart()" class="chart"></div>}@else{<div class="empty">No line output recorded.</div>}
+    </article>
+    <article class="panel"><div class="panel-head"><div><h2>Model performance</h2><p>Production plan vs work order output</p></div>@if(models().data; as d){<span class="updated" [class.stale]="stale(d.generatedAt)">{{age(d.generatedAt)}}</span>}</div>
+      @if(models().loading){<div class="skeleton"></div>}@else if(models().error){<div class="empty"><p>{{models().error}}</p><button (click)="loadModels()">Retry</button></div>}@else if(models().data?.points?.length){<div echarts [options]="barChart()" class="chart"></div>}@else{<div class="empty">No vehicle model records.</div>}
+    </article>
+  </section>
+  <p class="note">Additional dashboard widgets will appear when their verified backend data sources and access rules are available.</p>
+</main>

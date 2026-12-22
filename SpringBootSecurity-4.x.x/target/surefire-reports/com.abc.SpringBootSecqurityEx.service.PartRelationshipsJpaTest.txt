@@ -1,0 +1,19 @@
+-------------------------------------------------------------------------------
+Test set: com.abc.SpringBootSecqurityEx.service.PartRelationshipsJpaTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 0.978 s <<< FAILURE! -- in com.abc.SpringBootSecqurityEx.service.PartRelationshipsJpaTest
+com.abc.SpringBootSecqurityEx.service.PartRelationshipsJpaTest -- Time elapsed: 0.978 s <<< ERROR!
+org.hibernate.AnnotationException: Association 'com.abc.SpringBootSecqurityEx.entity.PurchaseOrder.purchaseRequisition' targets the type 'com.abc.SpringBootSecqurityEx.entity.PurchaseRequisition' which does not belong to the same persistence unit
+	at org.hibernate.boot.model.internal.ToOneFkSecondPass.doSecondPass(ToOneFkSecondPass.java:113)
+	at org.hibernate.boot.internal.InFlightMetadataCollectorImpl.processEndOfQueue(InFlightMetadataCollectorImpl.java:1866)
+	at org.hibernate.boot.internal.InFlightMetadataCollectorImpl.processFkSecondPassesInOrder(InFlightMetadataCollectorImpl.java:1816)
+	at org.hibernate.boot.internal.InFlightMetadataCollectorImpl.processSecondPasses(InFlightMetadataCollectorImpl.java:1729)
+	at org.hibernate.boot.model.process.spi.MetadataBuildingProcess.coordinateProcessors(MetadataBuildingProcess.java:361)
+	at org.hibernate.boot.model.process.spi.MetadataBuildingProcess.complete(MetadataBuildingProcess.java:209)
+	at org.hibernate.boot.model.process.spi.MetadataBuildingProcess.build(MetadataBuildingProcess.java:135)
+	at org.hibernate.boot.internal.MetadataBuilderImpl.build(MetadataBuilderImpl.java:440)
+	at org.hibernate.boot.internal.MetadataBuilderImpl.build(MetadataBuilderImpl.java:111)
+	at org.hibernate.cfg.Configuration.buildSessionFactory(Configuration.java:1077)
+	at org.hibernate.cfg.Configuration.buildSessionFactory(Configuration.java:1131)
+	at com.abc.SpringBootSecqurityEx.service.PartRelationshipsJpaTest.createIsolatedJpaSchema(PartRelationshipsJpaTest.java:40)
+

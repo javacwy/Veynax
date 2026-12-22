@@ -4,6 +4,7 @@ import com.abc.SpringBootSecqurityEx.dtos.ApiResponse;
 import com.abc.SpringBootSecqurityEx.dtos.OperationalApiDtos;
 import com.abc.SpringBootSecqurityEx.entity.ApprovalRequest;
 import com.abc.SpringBootSecqurityEx.repository.ApprovalRequestRepository;
+import com.abc.SpringBootSecqurityEx.service.ApprovalDecisionService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -22,7 +23,8 @@ import java.time.Instant;
 @RequestMapping("/api/v1/approvals")
 public class ApprovalController {
     private final ApprovalRequestRepository repository;
-    public ApprovalController(ApprovalRequestRepository repository) { this.repository = repository; }
+    private final ApprovalDecisionService decisionService;
+    public ApprovalController(ApprovalRequestRepository repository, ApprovalDecisionService decisionService) { this.repository = repository; this.decisionService = decisionService; }
 
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','FACTORY_ADMIN','MANAGER','SUPERVISOR')")
@@ -46,19 +48,11 @@ public class ApprovalController {
 
     @PostMapping("/{id}/decision")
     @PreAuthorize("hasAnyRole('SUPER_ADMIN','FACTORY_ADMIN','MANAGER')")
-    @Transactional
     public ResponseEntity<ApiResponse<OperationalApiDtos.ApprovalResponse>> decide(
             @PathVariable Long id, @Valid @RequestBody OperationalApiDtos.ApprovalDecisionRequest request,
             Authentication authentication) {
-        ApprovalRequest record = repository.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Approval request not found"));
-        if (!"PENDING".equals(record.getStatus()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending requests can receive a decision");
-        record.setStatus("APPROVE".equals(request.decision()) ? "APPROVED" : "REJECTED");
-        record.setDecidedBy(authentication.getName());
-        record.setDecidedAt(Instant.now());
-        record.setDecisionNote(request.decisionNote());
-        return ResponseEntity.ok(ApiResponse.ok(toResponse(repository.save(record)), "Approval decision recorded"));
+        ApprovalRequest record = decisionService.decide(id, request.decision(), request.decisionNote(), false, authentication);
+        return ResponseEntity.ok(ApiResponse.ok(toResponse(record), "Approval decision recorded"));
     }
 
     private OperationalApiDtos.ApprovalResponse toResponse(ApprovalRequest e) {

@@ -1,0 +1,9 @@
+com\abc\SpringBootSecqurityEx\dtos\PurchaseOrderRequestValidationTest.class
+com\abc\SpringBootSecqurityEx\secqurity\LegacyAdminRoleAuthorizationTest.class
+com\abc\SpringBootSecqurityEx\service\BomServiceTest$Invocation.class
+com\abc\SpringBootSecqurityEx\util\GlobalExceptionHandlerTest.class
+com\abc\SpringBootSecqurityEx\service\MrpServiceTest.class
+com\abc\SpringBootSecqurityEx\service\PartRelationshipsJpaTest.class
+com\abc\SpringBootSecqurityEx\service\MrpServiceTest$Invocation.class
+com\abc\SpringBootSecqurityEx\service\PurchaseOrderPdfRendererTest.class
+com\abc\SpringBootSecqurityEx\service\BomServiceTest.class

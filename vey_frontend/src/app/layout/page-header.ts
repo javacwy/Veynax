@@ -1,0 +1,3 @@
+import { Component, Input } from '@angular/core';
+@Component({selector:'app-page-header',standalone:true,template:`<header class="page-header"><div><h1>{{title}}</h1>@if(description){<p>{{description}}</p>}</div><div class="actions"><ng-content /></div></header>`,styles:[`.page-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 22px}.page-header h1{font-size:25px;letter-spacing:-.04em;margin:0;color:#14171c}.page-header p{font-size:13px;color:#6b7280;margin:5px 0 0}.actions{display:flex;align-items:center;gap:8px}:host{display:block}`]})
+export class PageHeader { @Input({required:true}) title=''; @Input() description=''; }

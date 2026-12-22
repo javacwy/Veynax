@@ -10,6 +10,9 @@ import java.util.Optional;
 
 public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest, Long> {
     Page<ApprovalRequest> findByStatusIgnoreCase(String status, Pageable pageable);
+    Page<ApprovalRequest> findByStatusIgnoreCaseAndRequestedByNotIgnoreCase(String status, String requestedBy, Pageable pageable);
+    long countByStatusIgnoreCase(String status);
+    long countByStatusIgnoreCaseAndRequestedByNotIgnoreCase(String status, String requestedBy);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select a from ApprovalRequest a where a.id = :id")
     Optional<ApprovalRequest> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);

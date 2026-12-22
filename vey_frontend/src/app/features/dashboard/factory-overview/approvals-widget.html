@@ -1,0 +1,11 @@
+<section class="approval-panel" aria-label="Pending approvals">
+  <header><div><h2>Pending approvals <span class="count">{{data()?.pendingCount ?? '—'}}</span></h2><p>Requests awaiting a decision</p></div><a routerLink="/insights-admin/approvals">View all <i class="pi pi-arrow-right"></i></a></header>
+  @if (loading()) { <div class="skeleton"></div> }
+  @else if (error()) { <div class="empty error"><p>{{error()}}</p><button (click)="load()">Retry</button></div> }
+  @else if (data(); as d) {
+    @if (d.items.length) { <div class="rows">@for (item of d.items; track item.id) { <article class="row"><span class="type">{{item.type}}</span><span class="reference">{{item.reference}}</span><div class="details"><strong>{{item.title}}</strong><small>{{item.requesterDisplayName}} · {{age(item.ageHours)}} old</small></div><div class="actions">@if(item.canDecide){<button [disabled]="busy()===item.id" (click)="approve(item)">{{busy()===item.id?'Saving…':'Approve'}}</button><button class="reject" [disabled]="busy()===item.id" (click)="reject(item)">{{busy()===item.id?'Saving…':'Reject'}}</button>}</div></article> }</div> }
+    @else { <div class="empty">Nothing waiting for your approval</div> }
+    <small class="updated" [class.stale]="stale(d.generatedAt)">{{updated(d.generatedAt)}}</small>
+  }
+  @if(toast()){<div class="toast" role="status">{{toast()}}</div>}
+</section>
