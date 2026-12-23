@@ -21,4 +21,5 @@ public interface BomRowRepository extends JpaRepository<BomRow, Long> {
     List<BomRow> findDirectByParentModelCode(@Param("code") String modelCode);
     boolean existsByParentPart_Id(Long partId);
     boolean existsByComponentPart_Id(Long partId);
+    List<BomRow> findByComponentPart_Id(Long partId);
 }

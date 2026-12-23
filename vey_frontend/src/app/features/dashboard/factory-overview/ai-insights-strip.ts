@@ -10,5 +10,5 @@ export class AiInsightsStrip implements OnInit,OnDestroy {
  ngOnDestroy():void{if(this.timer)clearInterval(this.timer);}
  stale(value:string):boolean{return Date.now()-Date.parse(value)>DASHBOARD_STALE_AFTER_MS;}
  age(value:string):string{const minutes=Math.max(0,Math.floor((Date.now()-Date.parse(value))/60000));return minutes?`Updated ${minutes} min ago`:'Updated just now';}
- ask(item:FactoryInsight):void{this.chat.openWith(item.suggestedQuestion,item.id,item.title);}
+ ask(item:FactoryInsight):void{this.chat.openWith(item.suggestedQuestion,item.id,item.title,item.facts);}
 }

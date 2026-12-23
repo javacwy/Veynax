@@ -18,6 +18,7 @@ public class ApprovalRequest extends BaseEntity {
     @Column(name = "entity_id", nullable = false, length = 100) private String entityId;
     @Column(nullable = false, length = 200) private String title;
     @Column(length = 2000) private String detail;
+    @Column(name = "required_role", length = 40) private String requiredRole;
     @Column(nullable = false, length = 10) private String priority;
     @Column(name = "requested_by", nullable = false, length = 100) private String requestedBy;
     @Column(name = "requested_at", nullable = false) private Instant requestedAt;

@@ -12,6 +12,7 @@ public class PartType extends BaseEntity {
  @Column(nullable=false,length=10) private String code;
  @Column(nullable=false,length=120) private String name;
  @Column(length=500) private String description;
+ @Column(name="approver_role",length=40) private String approverRole="PROCUREMENT_MANAGER";
  @JdbcTypeCode(SqlTypes.JSON)
  @Column(name="defining_values",columnDefinition="jsonb")
  private Map<String,Object> definingValues;

@@ -14,6 +14,10 @@ import java.util.Optional;
 
 @Repository
 public interface PartRepository extends JpaRepository<Part, Long> {
+    long countByStatusIgnoreCase(String status);
+    long countByPartCategory_NameIgnoreCase(String name);
+    @Query("select count(p) from Part p where upper(p.status) <> 'ACTIVE'")
+    long countInactive();
     boolean existsByPartCode(String partCode);
     boolean existsByPartCodeIgnoreCase(String partCode);
     Optional<Part> findByPartCodeIgnoreCase(String partCode);
@@ -50,6 +54,20 @@ public interface PartRepository extends JpaRepository<Part, Long> {
             @Param("status") String status,
             Pageable pageable
     );
+
+    @Query("""
+    SELECT p FROM Part p
+    WHERE (CAST(:search AS string) IS NULL
+        OR LOWER(p.partCode) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+        OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+        OR LOWER(COALESCE(p.description, '')) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+      AND (CAST(:categoryName AS string) IS NULL
+        OR LOWER(COALESCE(p.partCategory.name, '')) = LOWER(CAST(:categoryName AS string)))
+      AND (CAST(:status AS string) IS NULL
+        OR LOWER(p.status) = LOWER(CAST(:status AS string)))
+    """)
+    Page<Part> catalogSearch(@Param("search") String search, @Param("categoryName") String categoryName,
+                             @Param("status") String status, Pageable pageable);
 
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -13,6 +13,7 @@ public interface ApprovalRequestRepository extends JpaRepository<ApprovalRequest
     Page<ApprovalRequest> findByStatusIgnoreCaseAndRequestedByNotIgnoreCase(String status, String requestedBy, Pageable pageable);
     long countByStatusIgnoreCase(String status);
     long countByStatusIgnoreCaseAndRequestedByNotIgnoreCase(String status, String requestedBy);
+    java.util.Optional<ApprovalRequest> findFirstByTypeAndEntityTypeAndEntityIdAndStatusIgnoreCase(String type, String entityType, String entityId, String status);
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select a from ApprovalRequest a where a.id = :id")
     Optional<ApprovalRequest> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);

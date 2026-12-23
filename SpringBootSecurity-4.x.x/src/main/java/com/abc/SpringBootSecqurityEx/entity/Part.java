@@ -38,6 +38,10 @@ public class Part extends BaseEntity {
     @Builder.Default
     private String category = "PURCHASED"; // RAW, PURCHASED, SUBASSEMBLY, ASSEMBLY
 
+    /** Historical procurement classification retained separately from the PartCategory relationship. */
+    @Column(name = "source_type", length = 30)
+    private String sourceType;
+
     @Column(name = "standard_cost", precision = 18, scale = 4)
     private BigDecimal standardCost;
 

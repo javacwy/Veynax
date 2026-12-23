@@ -1,0 +1,15 @@
+-------------------------------------------------------------------------------
+Test set: com.abc.SpringBootSecqurityEx.service.AiSafetyTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 1, Skipped: 0, Time elapsed: 60.57 s <<< FAILURE! -- in com.abc.SpringBootSecqurityEx.service.AiSafetyTest
+com.abc.SpringBootSecqurityEx.service.AiSafetyTest.liveOllamaSelfTestUsesInstalledModel -- Time elapsed: 60.55 s <<< ERROR!
+com.abc.SpringBootSecqurityEx.service.OllamaClient$OllamaUnavailableException: Ollama request failed or timed out
+	at com.abc.SpringBootSecqurityEx.service.OllamaClient.chat(OllamaClient.java:94)
+	at com.abc.SpringBootSecqurityEx.controller.AiHealthController.selfTest(AiHealthController.java:45)
+	at com.abc.SpringBootSecqurityEx.service.AiSafetyTest.liveOllamaSelfTestUsesInstalledModel(AiSafetyTest.java:36)
+Caused by: java.net.http.HttpTimeoutException: request timed out
+	at java.net.http/jdk.internal.net.http.HttpClientImpl.send(HttpClientImpl.java:921)
+	at java.net.http/jdk.internal.net.http.HttpClientFacade.send(HttpClientFacade.java:133)
+	at com.abc.SpringBootSecqurityEx.service.OllamaClient.chat(OllamaClient.java:83)
+	... 2 more
+
